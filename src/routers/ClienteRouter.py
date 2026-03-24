@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from src.domain.entities.Cliente import Cliente
+from domain.entities.ClienteSchema import Cliente
 
 router = APIRouter()
 
