@@ -2,32 +2,37 @@ from fastapi import FastAPI
 from settings import HOST, PORT, RELOAD
 import uvicorn
 
-from fastapi import FastAPI
+# import das classes com as rotas/endpoints
+from routers import FuncionarioRouter
+from routers import ClienteRouter
+from routers import ProdutoRouter
 
-from src.routers.FuncionarioRouter import router as funcionario_router
-from src.routers.ClienteRouter import router as cliente_router
-from src.routers.ProdutoRouter import router as produto_router
+# lifespan - ciclo de vida da aplicação
+from infra import database
+from contextlib import asynccontextmanager
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # executa no startup
+    print("API has started")
+    # cria, caso não existam, as tabelas de todos os modelos que encontrar na aplicação (importados)
+    await database.cria_tabelas()
+    yield
+    # executa no shutdown
+    print("API is shutting down")
 
-app = FastAPI()
-
-
-from fastapi import FastAPI
-
-app = FastAPI()
-
-# @app.get("/")
-# def root():
-#     return {"detail": "API OK"}
-
-app.include_router(funcionario_router)
-app.include_router(cliente_router)
-app.include_router(produto_router)
-
-if __name__ == "__main__":
-    uvicorn.run('main:app', host=HOST, port=int(PORT), reload=RELOAD)
+# cria a aplicação FastAPI com o contexto de vida
+app = FastAPI(lifespan=lifespan)
 
 # rota padrão
 @app.get("/", tags=["Root"], status_code=200)
-def root():
-    return {"detail":"API Pastelaria", "Swagger UI": "http://127.0.0.1:8000/docs", "ReDoc": "http://127.0.0.1:8000/redoc" }
+async def root():
+    return {"detail":"API Pastelaria", "Swagger UI": "http://127.0.0.1:8000/docs", "ReDoc":
+"http://127.0.0.1:8000/redoc" }
 
+# incluir as rotas/endpoints no FastAPI
+app.include_router(FuncionarioRouter.router)
+app.include_router(ClienteRouter.router)
+app.include_router(ProdutoRouter.router)
+
+if __name__ == "__main__":
+    uvicorn.run('main:app', host=HOST, port=int(PORT), reload=RELOAD)

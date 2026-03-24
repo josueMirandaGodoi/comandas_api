@@ -1,26 +1,62 @@
-from fastapi import APIRouter
-from src.domain.entities.Funcionario import Funcionario
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+
+# Domain Schemas
+from domain.schemas.FuncionarioSchema import (
+    FuncionarioCreate,
+    FuncionarioUpdate,
+    FuncionarioResponse
+)
+
+# Infra
+from infra.orm.FuncionarioModel import FuncionarioDB
+from infra.database import get_db
 
 router = APIRouter()
 
-# Criar as rotas/endpoints: GET, POST, PUT, DELETE
 
-@router.get("/funcionario/", tags=["Funcionário"], status_code=200)
-async def get_funcionario():
-    return {"msg": "funcionario get todos executado"}
+@router.get(
+    "/funcionario/",
+    response_model=List[FuncionarioResponse],
+    tags=["Funcionário"],
+    status_code=status.HTTP_200_OK
+)
+async def get_funcionarios(db: Session = Depends(get_db)):
+    """Retorna todos os funcionários"""
+    try:
+        funcionarios = db.query(FuncionarioDB).all()
+        return funcionarios
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erro ao buscar funcionários: {str(e)}"
+        )
 
-@router.get("/funcionario/{id}", tags=["Funcionário"], status_code=200)
-async def get_funcionario(id: int):
-    return {"msg": "funcionario get um executado"}
 
-@router.post("/funcionario/", tags=["Funcionário"], status_code=200)
-async def post_funcionario(corpo: Funcionario):
-    return {"msg": "funcionario post executado", "nome": corpo.nome, "cpf": corpo.cpf, "telefone": corpo.telefone}
+@router.get(
+    "/funcionario/{id}",
+    response_model=FuncionarioResponse,
+    tags=["Funcionário"],
+    status_code=status.HTTP_200_OK
+)
+async def get_funcionario(id: int, db: Session = Depends(get_db)):
+    """Retorna um funcionário específico pelo ID"""
+    try:
+        funcionario = db.query(FuncionarioDB).filter(FuncionarioDB.id == id).first()
 
-@router.put("/funcionario/{id}", tags=["Funcionário"], status_code=200)
-async def put_funcionario(id: int, corpo: Funcionario):
-    return {"msg": "funcionario put executado", "id":id, "nome": corpo.nome, "cpf": corpo.cpf, "telefone": corpo.telefone}
+        if not funcionario:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Funcionário não encontrado"
+            )
 
-@router.delete("/funcionario/{id}", tags=["Funcionário"], status_code=200)
-async def delete_funcionario(id: int):
-    return {"msg": "funcionario delete executado", "id":id}
+        return funcionario
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Erro ao buscar funcionário: {str(e)}"
+        )
