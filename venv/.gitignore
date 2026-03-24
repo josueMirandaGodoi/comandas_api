@@ -9,3 +9,16 @@ pyvenv.cfg
 .idea
 .vscode
 comandas_db.db
+# Python
+__pycache__/
+*.pyc
+
+# Ambiente virtual
+venv/
+
+# Variáveis de ambiente
+.env
+src/.env
+
+# VS Code
+.vscode/
