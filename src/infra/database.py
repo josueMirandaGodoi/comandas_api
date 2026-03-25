@@ -3,7 +3,6 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 from settings import STR_DATABASE
 from sqlalchemy.orm import Session
-echo=True
 
 # cria o engine do banco de dados
 engine = create_engine(STR_DATABASE, echo=True)
